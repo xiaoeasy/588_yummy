@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>588 鹹豬肉｜職人秘製線上訂購與進度查詢</title>
+  <meta name="description" content="588 鹹豬肉職人秘製線上訂購系統，支援郵寄宅配與店面自取，即時查詢訂單製作與出貨進度。">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- 頂部喜氣公告列 -->
+  <div class="top-ribbon">
+    <span>🔥 職人古法秘製・新鮮接單現做・滿額享低溫宅配免運 🔥</span>
+  </div>
+
+  <!-- 首頁主視覺 -->
+  <header class="hero">
+    <div class="container">
+      <div class="hero-card">
+        <div class="hero-media">
+          <div class="hero-mascot-frame">
+            <img
+              src="assets/brand-mascot.webp"
+              alt="588 鹹豬肉福氣小豬品牌主視覺"
+              class="hero-mascot-img"
+              onerror="this.onerror=null;this.src='assets/logo-placeholder.svg';"
+            >
+          </div>
+        </div>
+
+        <div class="hero-content">
+          <span class="hero-badge">★ 職人嚴選・接單現醃</span>
+          <h1 class="hero-title">
+            <span class="hero-title-accent" id="heroBrandName">588 鹹豬肉</span>
+            <span id="heroProductTag">古法秘製香氣撲鼻</span>
+          </h1>
+          <p class="hero-subtitle" id="heroProductName">
+            嚴選溫體五花肉搭配黃金比例辛香料慢工醃漬，真空封存鎖住肉汁，氣炸、香煎、炭烤皆外酥內嫩！
+          </p>
+
+          <ul class="hero-highlights">
+            <li>🥩 嚴選肥瘦黃金比例五花肉</li>
+            <li>🧄 獨家蒜香胡椒秘方</li>
+            <li>❄️ 真空包裝・鎖鮮衛生</li>
+            <li>🍳 退冰煎烤 10 分鐘上桌</li>
+          </ul>
+
+          <div class="hero-pricing-bar" aria-label="商品價格與運費說明">
+            <div class="price-pill">
+              <span class="price-pill-label">每份單價</span>
+              <span class="price-pill-value" id="heroUnitPrice">NT$ 280</span>
+            </div>
+            <div class="price-pill">
+              <span class="price-pill-label">低溫宅配運費</span>
+              <span class="price-pill-value" id="heroShippingFee">NT$ 160</span>
+            </div>
+            <div class="price-pill">
+              <span class="price-pill-label">滿額免運門檻</span>
+              <span class="price-pill-value is-gold" id="heroFreeThreshold">滿 NT$ 2,000 免運</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 分頁導覽：我要訂購 / 查詢進度 -->
+  <div class="nav-tabs-wrap">
+    <div class="container">
+      <div class="nav-tabs" role="tablist" aria-label="功能切換">
+        <button
+          type="button"
+          id="tabBtnOrder"
+          class="nav-tab-btn is-active"
+          role="tab"
+          aria-selected="true"
+          aria-controls="panelOrder"
+        >
+          🛒 我要線上訂購
+        </button>
+        <button
+          type="button"
+          id="tabBtnQuery"
+          class="nav-tab-btn"
+          role="tab"
+          aria-selected="false"
+          aria-controls="panelQuery"
+        >
+          📦 查詢訂單進度
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <main class="container">
+    <!-- ==================== 分頁一：線上訂購區 ==================== -->
+    <section id="panelOrder" role="tabpanel" aria-labelledby="tabBtnOrder">
+      <!-- 店家匯款帳號資訊卡 -->
+      <div class="bank-card" aria-label="店家匯款資訊">
+        <div class="bank-card-header">
+          <h2 class="bank-card-title">🏦 店家匯款帳號資訊</h2>
+          <button type="button" id="copyBankBtn" class="btn btn-gold btn-sm">📋 一鍵複製帳號</button>
+        </div>
+        <div class="bank-grid">
+          <div class="bank-item">
+            <span class="bank-item-label">匯款銀行</span>
+            <span class="bank-item-value" id="bankNameDisplay">--</span>
+          </div>
+          <div class="bank-item">
+            <span class="bank-item-label">戶名</span>
+            <span class="bank-item-value" id="bankAccountNameDisplay">--</span>
+          </div>
+          <div class="bank-item">
+            <span class="bank-item-label">銀行帳號</span>
+            <div class="bank-account-row">
+              <span class="bank-item-value" id="bankAccountNumberDisplay">--</span>
+            </div>
+          </div>
+        </div>
+        <p class="bank-note" id="bankNoteDisplay"></p>
+      </div>
+
+      <!-- 訂購表單卡片 -->
+      <div class="card">
+        <div class="section-header">
+          <h2 class="section-title">📝 填寫訂購資料</h2>
+          <span class="sync-pill" id="syncStatusPill">
+            <span class="sync-dot" aria-hidden="true"></span>
+            <span id="syncStatusText">系統就緒</span>
+          </span>
+        </div>
+
+        <div id="orderFormAlert" class="alert alert-error" role="alert" hidden></div>
+
+        <form id="orderForm" novalidate>
+          <!-- 姓名與手機 -->
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="customerName">
+                訂購姓名 <span class="required-mark">*</span>
+              </label>
+              <input
+                type="text"
+                id="customerName"
+                name="customerName"
+                class="form-control"
+                placeholder="請輸入真實姓名（查詢頁會自動中間打Ｏ保護隱私）"
+                autocomplete="name"
+                required
+              >
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="customerPhone">
+                連絡手機 <span class="required-mark">*</span>
+              </label>
+              <input
+                type="tel"
+                id="customerPhone"
+                name="phone"
+                class="form-control"
+                placeholder="例如：0912345678"
+                autocomplete="tel"
+                inputmode="tel"
+                required
+              >
+              <span class="form-hint">請填寫正確手機號碼，查詢訂單進度時需搭配訂單編號驗證。</span>
+            </div>
+          </div>
+
+          <!-- 取貨方式 -->
+          <div class="form-group">
+            <span class="form-label">取貨方式 <span class="required-mark">*</span></span>
+            <div class="delivery-options">
+              <label class="delivery-option is-selected" id="optDeliveryCard">
+                <input type="radio" name="deliveryMethod" value="delivery" checked>
+                <span>
+                  <span class="delivery-option-title">🚚 郵寄宅配</span>
+                  <span class="delivery-option-desc" id="deliveryDescText">低溫宅配送達，滿額享免運</span>
+                </span>
+              </label>
+
+              <label class="delivery-option" id="optPickupCard">
+                <input type="radio" name="deliveryMethod" value="pickup">
+                <span>
+                  <span class="delivery-option-title">🏪 店面自取</span>
+                  <span class="delivery-option-desc">免運費，製作完成後至店面領取</span>
+                </span>
+              </label>
+            </div>
+          </div>
+
+          <!-- 店面自取資訊（選擇店面自取時顯示） -->
+          <div id="storePickupBox" class="pickup-info-box" hidden>
+            <strong>📍 店面自取資訊：</strong>
+            <span id="storePickupInfoText">請依店家通知時間至門市自取。</span>
+          </div>
+
+          <!-- 郵寄地址 -->
+          <div class="form-group" id="addressGroup">
+            <label class="form-label" for="customerAddress">
+              郵寄地址
+              <span class="required-mark" id="addressRequiredMark">*</span>
+              <span class="optional-tag" id="addressOptionalTag" hidden>自取免填／選填</span>
+            </label>
+            <input
+              type="text"
+              id="customerAddress"
+              name="address"
+              class="form-control"
+              placeholder="請輸入完整收件縣市、鄉鎮市區與門牌地址"
+              autocomplete="street-address"
+              required
+            >
+          </div>
+
+          <!-- 訂購數量與即時金額試算 -->
+          <div class="qty-pricing-wrap">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="orderQuantity">
+                訂購數量（份） <span class="required-mark">*</span>
+              </label>
+              <div class="qty-stepper">
+                <button type="button" id="qtyMinusBtn" class="qty-btn" aria-label="減少數量">−</button>
+                <input
+                  type="number"
+                  id="orderQuantity"
+                  name="quantity"
+                  class="qty-input"
+                  value="1"
+                  min="1"
+                  max="99"
+                  required
+                >
+                <button type="button" id="qtyPlusBtn" class="qty-btn" aria-label="增加數量">＋</button>
+              </div>
+              <span class="form-hint" id="orderProductLabel">招牌秘製鹹豬肉（真空包／份）</span>
+            </div>
+
+            <div class="price-summary-box" aria-live="polite">
+              <div class="price-row">
+                <span>商品小計（<span id="calcQtyText">1</span> 份 × NT$ <span id="calcUnitPriceText">280</span>）</span>
+                <strong>NT$ <span id="calcSubtotalText">280</span></strong>
+              </div>
+              <div class="price-row">
+                <span id="calcShippingLabel">低溫宅配運費</span>
+                <strong>NT$ <span id="calcShippingText">160</span></strong>
+              </div>
+              <div class="price-row price-row-total">
+                <span>應付總金額</span>
+                <span class="price-total-amount">NT$ <span id="calcTotalText">440</span></span>
+              </div>
+              <div class="free-ship-tip" id="freeShipTip">再加購 NT$ 1,720 即享免運優惠！</div>
+            </div>
+          </div>
+
+          <!-- 匯款帳號後五碼與備註 -->
+          <div class="form-grid-2">
+            <div class="form-group">
+              <label class="form-label" for="accountLast5">
+                匯款帳號後五碼 <span class="optional-tag">選填</span>
+              </label>
+              <input
+                type="text"
+                id="accountLast5"
+                name="accountLast5"
+                class="form-control"
+                placeholder="若已匯款請輸入帳號後 5 碼（如 12345）"
+                maxlength="5"
+                inputmode="numeric"
+              >
+            </div>
+
+            <div class="form-group">
+              <label class="form-label" for="orderNote">
+                訂單備註 <span class="optional-tag">選填</span>
+              </label>
+              <input
+                type="text"
+                id="orderNote"
+                name="note"
+                class="form-control"
+                placeholder="例如：幫忙切片、不辣、希望到貨時段"
+              >
+            </div>
+          </div>
+
+          <!-- 上傳匯款紀錄截圖 -->
+          <div class="form-group">
+            <label class="form-label" for="receiptFileInput">
+              上傳匯款紀錄截圖 <span class="optional-tag">選填・加快對帳</span>
+            </label>
+            <div id="uploadDropzone" class="upload-dropzone" tabindex="0" role="button" aria-label="點擊或拖曳圖片上傳匯款紀錄">
+              <input type="file" id="receiptFileInput" accept="image/*" hidden>
+              <div class="upload-icon" aria-hidden="true">🧾</div>
+              <p class="upload-title">點擊選擇匯款截圖，或將圖片拖曳到此處</p>
+              <p class="upload-sub">支援 JPG / PNG / WebP，系統將自動壓縮以利快速上傳</p>
+            </div>
+
+            <div id="receiptPreviewBox" class="receipt-preview-box" hidden>
+              <img id="receiptPreviewImg" class="receipt-thumb" alt="匯款紀錄縮圖預覽">
+              <div class="receipt-meta">
+                <div class="receipt-filename" id="receiptFileName">已選擇圖片</div>
+                <div class="receipt-status" id="receiptCompressStatus">壓縮完成，送出訂單時將一併附上</div>
+              </div>
+              <button type="button" id="clearReceiptBtn" class="btn btn-secondary btn-sm">清除重選</button>
+            </div>
+          </div>
+
+          <button type="submit" id="submitOrderBtn" class="btn btn-primary btn-lg btn-block">
+            確認送出訂單
+          </button>
+        </form>
+      </div>
+    </section>
+
+    <!-- ==================== 分頁二：訂單進度查詢區 ==================== -->
+    <section id="panelQuery" role="tabpanel" aria-labelledby="tabBtnQuery" hidden>
+      <div class="card">
+        <div class="section-header">
+          <h2 class="section-title">🔍 查詢訂單進度</h2>
+        </div>
+
+        <p class="form-hint" style="margin-top: 0; margin-bottom: 16px;">
+          為保護您的個人隱私，請同時輸入<strong>訂單編號</strong>與下單時填寫的<strong>連絡手機</strong>進行驗證查詢。
+        </p>
+
+        <div id="queryAlert" class="alert alert-error" role="alert" hidden></div>
+
+        <form id="queryForm" novalidate>
+          <div class="query-form-grid">
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="queryOrderId">
+                訂單編號 <span class="required-mark">*</span>
+              </label>
+              <input
+                type="text"
+                id="queryOrderId"
+                class="form-control"
+                placeholder="例如：588-123456"
+                required
+              >
+            </div>
+
+            <div class="form-group" style="margin-bottom: 0;">
+              <label class="form-label" for="queryPhone">
+                連絡手機 <span class="required-mark">*</span>
+              </label>
+              <input
+                type="tel"
+                id="queryPhone"
+                class="form-control"
+                placeholder="例如：0912345678"
+                inputmode="tel"
+                required
+              >
+            </div>
+
+            <button type="submit" id="querySubmitBtn" class="btn btn-primary btn-lg">
+              查詢進度
+            </button>
+          </div>
+        </form>
+
+        <!-- 查詢結果呈現區 -->
+        <div id="queryResultCard" class="query-result-card" hidden aria-live="polite">
+          <div class="query-result-header">
+            <div>
+              <div class="bank-item-label">訂單編號</div>
+              <div class="query-order-id" id="resOrderId">--</div>
+            </div>
+            <span class="badge badge-pending" id="resStatusBadge">--</span>
+          </div>
+
+          <!-- 5 階段視覺進度條（由 JS 動態透過 DOM API 建構） -->
+          <div id="progressStepper" class="progress-stepper" aria-label="訂單處理進度"></div>
+
+          <!-- 訂單摘要 -->
+          <div class="summary-grid">
+            <div class="summary-item">
+              <span class="summary-item-label">訂購姓名（隱私遮罩）</span>
+              <span class="summary-item-value" id="resMaskedName">--</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-item-label">取貨方式</span>
+              <span class="summary-item-value" id="resDeliveryMethod">--</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-item-label">訂購數量</span>
+              <span class="summary-item-value" id="resQuantity">--</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-item-label">訂單總金額</span>
+              <span class="summary-item-value" id="resTotalAmount">--</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-item-label">下單時間</span>
+              <span class="summary-item-value" id="resCreatedAt">--</span>
+            </div>
+            <div class="summary-item">
+              <span class="summary-item-label">訂單備註</span>
+              <span class="summary-item-value" id="resNote">無</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- 訂購成功 Modal -->
+  <div id="successModal" class="modal-overlay" role="dialog" aria-modal="true" aria-labelledby="successModalTitle" hidden>
+    <div class="modal-card">
+      <div class="modal-success-icon" aria-hidden="true">✓</div>
+      <h2 class="modal-title" id="successModalTitle">訂購成功！感謝您的支持</h2>
+      <p class="modal-subtitle">請記下您的訂單編號，之後可搭配連絡手機隨時查詢製作與出貨進度。</p>
+
+      <div class="order-code-box">
+        <div>
+          <span class="order-code-label">您的專屬訂單編號</span>
+          <span class="order-code-value" id="modalOrderId">588-000000</span>
+        </div>
+        <button type="button" id="copyOrderIdBtn" class="btn btn-gold btn-sm">📋 複製編號</button>
+      </div>
+
+      <div class="modal-info-list">
+        <div class="modal-info-row">
+          <span>訂購姓名</span>
+          <strong id="modalMaskedName">--</strong>
+        </div>
+        <div class="modal-info-row">
+          <span>取貨方式</span>
+          <strong id="modalDeliveryMethod">--</strong>
+        </div>
+        <div class="modal-info-row">
+          <span>訂購數量</span>
+          <strong id="modalQuantity">--</strong>
+        </div>
+        <div class="modal-info-row">
+          <span>訂單總金額</span>
+          <strong style="color: var(--brand-red);" id="modalTotalAmount">--</strong>
+        </div>
+      </div>
+
+      <div class="modal-actions">
+        <button type="button" id="modalTrackBtn" class="btn btn-primary">📦 直接查看進度</button>
+        <button type="button" id="modalCloseBtn" class="btn btn-secondary">關閉視窗</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast 通知容器 -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <!-- 頁尾（純顧客資訊，不放任何後台連結） -->
+  <footer class="site-footer">
+    <div class="container">
+      <p><strong id="footerBrandName">588 鹹豬肉</strong> — 職人古法秘製・新鮮現做</p>
+      <p id="footerPickupInfo">如有任何訂購疑問，歡迎來電或至門市洽詢。</p>
+    </div>
+  </footer>
+
+  <!-- 依介面契約順序載入腳本 -->
+  <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/order-page.js"></script>
+</body>
+</html>

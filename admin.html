@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>588 鹹豬肉 — 店家訂單管理後台</title>
+  <link rel="stylesheet" href="css/style.css" />
+  <link rel="stylesheet" href="css/admin.css" />
+</head>
+<body class="admin-body">
+  <!-- 登入鎖定畫面 -->
+  <section id="loginGate" class="login-gate" aria-label="後台管理登入">
+    <div class="login-card">
+      <div class="login-emblem" aria-hidden="true">588</div>
+      <h1 class="login-title">588 鹹豬肉</h1>
+      <p class="login-subtitle">店家專屬訂單管理後台</p>
+      <form id="loginForm" class="login-form" novalidate>
+        <div class="admin-field">
+          <label for="loginPassword">管理密碼</label>
+          <input
+            type="password"
+            id="loginPassword"
+            name="password"
+            placeholder="請輸入店家管理密碼"
+            autocomplete="current-password"
+            required
+          />
+        </div>
+        <p id="loginError" class="login-error" role="alert" hidden></p>
+        <button type="submit" id="btnLoginSubmit" class="admin-btn admin-btn-primary admin-btn-block">
+          登入管理後台
+        </button>
+      </form>
+      <p class="login-hint">本頁為店家內部專用，未經授權請勿操作。</p>
+    </div>
+  </section>
+
+  <!-- 管理後台主畫面 -->
+  <div id="adminApp" class="admin-app" hidden>
+    <header class="admin-header">
+      <div class="admin-header-inner">
+        <div class="admin-brand">
+          <div class="admin-brand-badge" aria-hidden="true">588</div>
+          <div>
+            <h1 class="admin-brand-title">588 鹹豬肉 — 訂單管理後台</h1>
+            <p class="admin-brand-sub" id="adminProductMeta">招牌秘製鹹豬肉（真空包／份）</p>
+          </div>
+        </div>
+        <div class="admin-header-actions">
+          <div id="syncBadge" class="sync-badge sync-local" title="資料同步模式">
+            <span class="sync-dot" aria-hidden="true"></span>
+            <span id="syncText">本機離線模式</span>
+          </div>
+          <button type="button" id="btnRefresh" class="admin-btn admin-btn-ghost">
+            重新整理
+          </button>
+          <button type="button" id="btnLogout" class="admin-btn admin-btn-outline">
+            登出鎖定
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <main class="admin-main">
+      <!-- 訂單總覽統計卡 -->
+      <section class="stats-grid" aria-label="訂單總覽統計">
+        <article class="stat-card">
+          <span class="stat-label">總訂單數</span>
+          <strong class="stat-value" id="statTotal">0</strong>
+          <span class="stat-unit">筆</span>
+        </article>
+        <article class="stat-card stat-pending">
+          <span class="stat-label">待確認付款</span>
+          <strong class="stat-value" id="statPending">0</strong>
+          <span class="stat-unit">筆</span>
+        </article>
+        <article class="stat-card stat-processing">
+          <span class="stat-label">製作／出貨中</span>
+          <strong class="stat-value" id="statProcessing">0</strong>
+          <span class="stat-unit">筆</span>
+        </article>
+        <article class="stat-card stat-completed">
+          <span class="stat-label">已完成</span>
+          <strong class="stat-value" id="statCompleted">0</strong>
+          <span class="stat-unit">筆</span>
+        </article>
+        <article class="stat-card stat-revenue">
+          <span class="stat-label">總營業額</span>
+          <strong class="stat-value" id="statRevenue">NT$ 0</strong>
+          <span class="stat-unit" id="statTotalQty">共 0 份</span>
+        </article>
+      </section>
+
+      <!-- 篩選與操作列 -->
+      <section class="toolbar-card" aria-label="篩選與操作工具列">
+        <div class="toolbar-filters">
+          <div class="toolbar-group">
+            <label for="filterStatus" class="sr-only">依處理進度篩選</label>
+            <select id="filterStatus" class="admin-select">
+              <option value="">全部處理進度</option>
+            </select>
+          </div>
+          <div class="toolbar-group toolbar-search">
+            <label for="filterKeyword" class="sr-only">關鍵字搜尋</label>
+            <input
+              type="search"
+              id="filterKeyword"
+              class="admin-input"
+              placeholder="搜尋訂單編號、姓名、手機、地址、後五碼..."
+            />
+          </div>
+        </div>
+        <div class="toolbar-actions">
+          <button type="button" id="btnAddOrder" class="admin-btn admin-btn-primary">
+            ＋ 新增訂單
+          </button>
+          <button type="button" id="btnExportXlsx" class="admin-btn admin-btn-gold">
+            匯出 Excel (.xlsx)
+          </button>
+          <button type="button" id="btnClearAll" class="admin-btn admin-btn-danger">
+            清除全部
+          </button>
+        </div>
+      </section>
+
+      <!-- 訂單管理表格 -->
+      <section class="table-card" aria-label="訂單管理列表">
+        <div class="table-card-head">
+          <h2 class="table-title">訂單明細管理</h2>
+          <span id="tableCountInfo" class="table-count">顯示 0 筆訂單</span>
+        </div>
+        <div class="table-scroll">
+          <table class="orders-table">
+            <thead>
+              <tr>
+                <th>訂單編號／時間</th>
+                <th>訂購人資訊</th>
+                <th>取貨方式與地址</th>
+                <th>數量與金額</th>
+                <th>匯款資訊與截圖</th>
+                <th>備註</th>
+                <th>處理進度</th>
+                <th>操作</th>
+              </tr>
+            </thead>
+            <tbody id="ordersTableBody"></tbody>
+          </table>
+        </div>
+        <div id="emptyState" class="empty-state" hidden>
+          <p class="empty-state-title">目前沒有符合條件的訂單</p>
+          <p class="empty-state-desc">可點擊上方「＋ 新增訂單」手動建單，或調整篩選條件。</p>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- 新增／修改訂單 Modal -->
+  <div id="orderModal" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="orderModalTitle" hidden>
+    <div class="admin-modal-backdrop" data-close-modal="orderModal"></div>
+    <div class="admin-modal-dialog admin-modal-lg">
+      <div class="admin-modal-header">
+        <h2 id="orderModalTitle">新增訂單</h2>
+        <button type="button" class="modal-close-btn" data-close-modal="orderModal" aria-label="關閉">×</button>
+      </div>
+      <form id="orderForm" class="admin-modal-body" novalidate>
+        <input type="hidden" id="editOrderId" value="" />
+        <div class="form-grid-2">
+          <div class="admin-field">
+            <label for="fCustomerName">訂購姓名 <span class="req">*</span></label>
+            <input type="text" id="fCustomerName" required placeholder="請輸入顧客完整姓名" />
+          </div>
+          <div class="admin-field">
+            <label for="fPhone">連絡手機 <span class="req">*</span></label>
+            <input type="tel" id="fPhone" required placeholder="例如 0912345678" />
+          </div>
+        </div>
+
+        <div class="form-grid-2">
+          <div class="admin-field">
+            <label for="fDeliveryMethod">取貨方式 <span class="req">*</span></label>
+            <select id="fDeliveryMethod">
+              <option value="delivery">郵寄宅配</option>
+              <option value="pickup">店面自取</option>
+            </select>
+          </div>
+          <div class="admin-field">
+            <label for="fQuantity">訂購數量（份） <span class="req">*</span></label>
+            <input type="number" id="fQuantity" min="1" step="1" value="1" required />
+          </div>
+        </div>
+
+        <div class="admin-field" id="fAddressGroup">
+          <label for="fAddress">郵寄地址 <span class="req" id="fAddressReq">*</span></label>
+          <input type="text" id="fAddress" placeholder="請輸入完整收件地址（店面自取可免填）" />
+        </div>
+
+        <div class="pricing-preview-bar" id="modalPricingPreview">
+          小計 NT$ 280 ＋ 運費 NT$ 160 ＝ 總計 NT$ 440
+        </div>
+
+        <div class="form-grid-2">
+          <div class="admin-field">
+            <label for="fAccountLast5">匯款帳號後五碼</label>
+            <input type="text" id="fAccountLast5" maxlength="5" inputmode="numeric" placeholder="5 位數字（選填）" />
+          </div>
+          <div class="admin-field">
+            <label for="fStatus">處理進度</label>
+            <select id="fStatus"></select>
+          </div>
+        </div>
+
+        <div class="admin-field">
+          <label for="fReceiptFile">匯款截圖（上傳或替換）</label>
+          <div class="receipt-upload-row">
+            <input type="file" id="fReceiptFile" accept="image/*" />
+            <button type="button" id="btnClearReceipt" class="admin-btn admin-btn-ghost admin-btn-sm" hidden>
+              移除圖片
+            </button>
+          </div>
+          <div id="fReceiptPreviewWrap" class="modal-receipt-preview" hidden>
+            <img id="fReceiptPreviewImg" alt="匯款截圖預覽" />
+          </div>
+        </div>
+
+        <div class="admin-field">
+          <label for="fNote">訂單備註</label>
+          <textarea id="fNote" rows="2" placeholder="例如：切片、不辣、指定到貨時段..."></textarea>
+        </div>
+
+        <p id="orderFormError" class="login-error" role="alert" hidden></p>
+
+        <div class="admin-modal-footer">
+          <button type="button" class="admin-btn admin-btn-ghost" data-close-modal="orderModal">取消</button>
+          <button type="submit" id="btnSaveOrder" class="admin-btn admin-btn-primary">儲存訂單</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 匯款截圖放大檢視 Modal -->
+  <div id="receiptModal" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="receiptModalTitle" hidden>
+    <div class="admin-modal-backdrop" data-close-modal="receiptModal"></div>
+    <div class="admin-modal-dialog admin-modal-lg">
+      <div class="admin-modal-header">
+        <h2 id="receiptModalTitle">匯款截圖檢視</h2>
+        <button type="button" class="modal-close-btn" data-close-modal="receiptModal" aria-label="關閉">×</button>
+      </div>
+      <div class="admin-modal-body receipt-modal-body">
+        <div id="receiptMeta" class="receipt-meta"></div>
+        <div class="receipt-full-wrap">
+          <img id="receiptFullImg" alt="顧客匯款截圖" />
+        </div>
+        <div id="receiptLinkWrap" class="receipt-link-wrap" hidden>
+          <a id="receiptExternalLink" href="#" target="_blank" rel="noopener noreferrer" class="admin-btn admin-btn-outline admin-btn-sm">
+            在新分頁開啟原圖
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 密碼驗證 Modal（刪除／清除全部） -->
+  <div id="passwordModal" class="admin-modal" role="dialog" aria-modal="true" aria-labelledby="passwordModalTitle" hidden>
+    <div class="admin-modal-backdrop" data-close-modal="passwordModal"></div>
+    <div class="admin-modal-dialog admin-modal-sm">
+      <div class="admin-modal-header">
+        <h2 id="passwordModalTitle">請輸入管理密碼確認</h2>
+        <button type="button" class="modal-close-btn" data-close-modal="passwordModal" aria-label="關閉">×</button>
+      </div>
+      <form id="passwordConfirmForm" class="admin-modal-body" novalidate>
+        <p id="passwordModalDesc" class="confirm-desc"></p>
+        <div class="admin-field">
+          <label for="confirmPasswordInput">管理密碼</label>
+          <input
+            type="password"
+            id="confirmPasswordInput"
+            placeholder="請再次輸入管理密碼"
+            autocomplete="off"
+            required
+          />
+        </div>
+        <p id="passwordModalError" class="login-error" role="alert" hidden></p>
+        <div class="admin-modal-footer">
+          <button type="button" class="admin-btn admin-btn-ghost" data-close-modal="passwordModal">取消</button>
+          <button type="submit" id="btnConfirmDanger" class="admin-btn admin-btn-danger">確認執行</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast 通知容器 -->
+  <div id="toastContainer" class="toast-container" aria-live="polite"></div>
+
+  <script src="js/config.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/xlsx-export.js"></script>
+  <script src="js/admin-page.js"></script>
+</body>
+</html>
